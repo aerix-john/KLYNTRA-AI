@@ -19,7 +19,8 @@ CASES = str(ROOT / "examples" / "cases.jsonl")
 
 class ScorerTests(unittest.TestCase):
     def test_numbers_match_exactly(self):
-        for wrong in ("KES 500", "KES 50.75", "KES 50,000", "KES 1,50", "KES 2.50"):
+        for wrong in ("KES 500", "KES 50.75", "KES 50,000", "KES 1,50", "KES 2.50", "KES 50 000",
+                      "KES 50\u00a0000"):
             self.assertFalse(contains(wrong, "50") , wrong)
         self.assertTrue(contains("The fee is KES 50.", "KES 50"))
 
@@ -68,6 +69,16 @@ class CommandTests(unittest.TestCase):
                          {"total": 20, "pass": 17, "fail": 3, "error": 0})
         self.assertEqual([r["id"] for r in records[1:] if r["status"] == "fail"],
                          ["late-fee", "guarantee", "advice"])
+
+    def test_unwritable_output_exits_2(self):
+        with tempfile.TemporaryDirectory() as folder:
+            blocker = Path(folder, "file")
+            blocker.write_text("x")
+            with contextlib.redirect_stdout(io.StringIO()), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                code = main([CASES, "--python", "examples.fake_app:answer",
+                             "--output", str(blocker / "r.jsonl")])
+        self.assertEqual(code, 2)
 
 
 class Handler(BaseHTTPRequestHandler):

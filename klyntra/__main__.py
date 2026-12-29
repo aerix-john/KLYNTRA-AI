@@ -61,7 +61,12 @@ def main(argv=None):
         # The URL is left out because it may contain secrets.
         metadata = {"version": __version__, "started": started,
                     "cases": args.cases, "summary": summarise(results)}
-        write_jsonl(args.output, metadata, results)
+        try:
+            write_jsonl(args.output, metadata, results)
+        except OSError as error:
+            # Exit 2, so a lost report is not mistaken for failed test cases.
+            print(f"klyntra: cannot write results: {error}", file=sys.stderr)
+            return 2
     counts = summarise(results)
     return 2 if counts["error"] else 1 if counts["fail"] else 0
 

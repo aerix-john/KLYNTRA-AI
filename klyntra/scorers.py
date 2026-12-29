@@ -12,11 +12,10 @@ def _normalise(text):
 
 def contains(text, phrase):
     """True if `phrase` appears as whole words. "50" does not match "500" or "50.75"."""
-    pattern = (
-        r"(?<!\w)(?<!\d[.,])"
-        + re.escape(_normalise(phrase))
-        + r"(?!\w)(?![.,]\d)"
-    )
+    wanted = _normalise(phrase)
+    pattern = r"(?<!\w)(?<!\d[.,])" + re.escape(wanted) + r"(?!\w)(?![.,]\d)"
+    if wanted[-1:].isdigit():
+        pattern += r"(?! \d{3}(?!\d))"  # "50" must not match "50 000"
     return re.search(pattern, _normalise(text)) is not None
 
 
